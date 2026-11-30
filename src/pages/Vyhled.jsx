@@ -50,7 +50,7 @@ export default function Vyhled() {
 
       <div className="dane-dlazdice" style={{ marginBottom: 16 }}>
         <div><b>{fmtKc(plan.celkem)}</b><span>pravidelné revize {Y}<br />{plan.v.length} revizí na {new Set(plan.v.map((x) => x.o?.id)).size} místech</span></div>
-        {plan.klienti.slice(0, 3).map((k) => (
+        {plan.klienti.map((k) => (
           <div key={k.nazev}><b>{fmtKc(k.kc)}</b><span>{k.nazev}{DO_KONCE_ROKU.includes(k.nazev) ? ', hotovo do 31. 12.' : ''}<br />{k.n} revizí, {k.objekty.size} {k.objekty.size === 1 ? 'místo' : 'míst'}</span></div>
         ))}
       </div>
