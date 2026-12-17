@@ -558,3 +558,117 @@ li.vh-ok::marker { color: var(--green); }
 .dok-stranka { min-width: 0; }
 .dok-stranka img { width: 100%; max-width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 6px; }
 .dok-stranka-pata { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; word-break: break-all; }
+
+/* ---------- kalendář (přestavba 12/2026) ---------- */
+.kal {
+  --sR: #2e8b47; --sR-bg: #eaf5ec;
+  --sO: #c8352e; --sO-bg: #fcebe9;
+  --sN: #6b3fa0; --sN-bg: #f1eaf8;
+  --sv: #b3261e;
+  --mol: #a9761a; --mzp: #2f5a86; --vlm: #127a7a; --kvs: #5b6470;
+}
+.kal-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.kal-nav { display: flex; align-items: center; gap: 6px; }
+.kal-mesic { font-size: 34px; font-weight: 750; text-transform: capitalize; min-width: 7.2em; text-align: center; font-variation-settings: 'wdth' 118; }
+.kal-mesic span { color: var(--ink-3); font-weight: 500; }
+.kal-sip { width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); font-size: 24px; line-height: 1; cursor: pointer; color: var(--ink); display: grid; place-items: center; padding-bottom: 3px; }
+.kal-sip:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+.kal-dnes { margin-left: 8px; }
+.kal-akce { display: flex; gap: 8px; }
+
+.kal-rok { display: grid; grid-template-columns: auto repeat(12, minmax(0, 1fr)) auto; gap: 4px; margin-bottom: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 5px; }
+.kal-rok button { border: 0; background: none; cursor: pointer; border-radius: 8px; color: var(--ink-2); }
+.kal-rok-y { padding: 0 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.kal-rok-y:hover { background: var(--line-2); color: var(--ink); }
+.kal-rok-m { display: grid; justify-items: center; gap: 1px; padding: 5px 2px 4px; font-size: 13px; font-weight: 600; position: relative; }
+.kal-rok-m i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--ochre-ink); min-height: 15px; }
+.kal-rok-m:hover { background: var(--line-2); color: var(--ink); }
+.kal-rok-m.now::after { content: ''; position: absolute; top: 4px; right: 6px; width: 6px; height: 6px; border-radius: 3px; background: var(--ochre); }
+.kal-rok-m.on { background: var(--ink); color: #fff; }
+.kal-rok-m.on i { color: #f3d79c; }
+
+.kal-filtry { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.kal-f { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-3); font-size: 13px; font-weight: 600; cursor: pointer; }
+.kal-f::before { content: ''; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid currentColor; box-sizing: border-box; }
+.kal-f.on { color: var(--ink); border-color: #c9ccc9; }
+.kal-f.on::before { background: var(--fc, var(--ink)); border-color: var(--fc, var(--ink)); box-shadow: inset 0 0 0 2px #fff; }
+.kal-f-vyjezd { --fc: var(--ochre); } .kal-f-due { --fc: var(--ink-3); } .kal-f-faktura { --fc: var(--green); } .kal-f-doklad { --fc: #46576a; } .kal-f-smeny { --fc: var(--ink); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.sw-R { background: var(--sR); } .sw-O { background: var(--sO); } .sw-N { background: var(--sN); }
+
+.kal-grid { display: grid; grid-template-columns: 96px repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.72fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.kal-hd { padding: 9px 10px; font-size: 12.5px; font-weight: 650; color: var(--ink-2); border-bottom: 1px solid var(--line); }
+.kal-hd.we { color: var(--ink-3); }
+.kal-hd-t { color: var(--ink-3); font-weight: 600; }
+.kal-tyden { display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 10px 8px; border-bottom: 1px solid var(--line-2); border-right: 1px solid var(--line-2); color: var(--ink-3); }
+.kal-tc { font-size: 12px; font-weight: 650; }
+.kal-ts { font-size: 12px; font-weight: 700; color: #fff; padding: 4px 6px; border-radius: 6px; text-align: center; }
+.kal-tyden.ts-R { background: var(--sR-bg); box-shadow: inset 4px 0 var(--sR); } .kal-tyden.ts-R .kal-ts { background: var(--sR); } .kal-tyden.ts-R .kal-tc { color: var(--sR); }
+.kal-tyden.ts-O { background: var(--sO-bg); box-shadow: inset 4px 0 var(--sO); } .kal-tyden.ts-O .kal-ts { background: var(--sO); } .kal-tyden.ts-O .kal-tc { color: var(--sO); }
+.kal-tyden.ts-N { background: var(--sN-bg); box-shadow: inset 4px 0 var(--sN); } .kal-tyden.ts-N .kal-ts { background: var(--sN); } .kal-tyden.ts-N .kal-tc { color: var(--sN); }
+
+.kal-den { all: unset; box-sizing: border-box; min-height: 116px; padding: 7px 7px 9px; display: flex; flex-direction: column; gap: 4px; min-width: 0; cursor: pointer; border-bottom: 1px solid var(--line-2); border-right: 1px solid var(--line-2); background: var(--surface); position: relative; }
+.kal-den:nth-child(8n) { border-right: 0; }
+.kal-den.we { background: #fafaf8; }
+.kal-den.ds-R { background: color-mix(in srgb, var(--sR-bg) 55%, #fff); } .kal-den.ds-R.we { background: var(--sR-bg); }
+.kal-den.ds-O { background: color-mix(in srgb, var(--sO-bg) 55%, #fff); } .kal-den.ds-O.we { background: var(--sO-bg); }
+.kal-den.ds-N { background: color-mix(in srgb, var(--sN-bg) 55%, #fff); } .kal-den.ds-N.we { background: var(--sN-bg); }
+.kal-den:hover { box-shadow: inset 0 0 0 2px var(--line); }
+.kc { border: 0; }
+.kal-den:focus-visible { outline: 2px solid var(--ochre); outline-offset: -2px; }
+.kal-den.out { opacity: 0.45; }
+.kal-dn { font-size: 14px; font-weight: 650; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 13px; color: var(--ink); }
+.kal-den.we .kal-dn { color: var(--ink-3); }
+.kal-den.today .kal-dn { background: var(--ink); color: #fff; }
+.kal-den.sv .kal-dn { color: var(--sv); box-shadow: inset 0 0 0 1.5px var(--sv); }
+.kal-den.sv.today .kal-dn { background: var(--sv); color: #fff; }
+.kal-sv { display: block; font-size: 11.5px; font-weight: 650; color: var(--sv); line-height: 1.25; }
+.kal-vic { font-size: 12px; color: var(--ink-2); font-weight: 600; padding-left: 4px; }
+
+.kc { --c: var(--ink-3); display: flex; background-clip: padding-box; align-items: baseline; gap: 5px; min-width: 0; padding: 3px 6px 3px 7px; border-radius: 5px; font-size: 12px; line-height: 1.3; background: color-mix(in srgb, var(--c) 12%, #fff); box-shadow: inset 3px 0 var(--c), 0 0 0 1px color-mix(in srgb, var(--c) 18%, transparent); color: var(--ink); }
+.kc-h { font-weight: 650; white-space: nowrap; }
+.kc-s { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.kc-cas { font-weight: 700; color: var(--c); }
+.kc.done { opacity: 0.5; text-decoration: line-through; }
+.kc-revize { --c: var(--ochre); } .kc-schuzka { --c: #2f5a86; } .kc-termin { --c: var(--red); } .kc-soukrome { --c: #6a4c8a; } .kc-poznamka { --c: var(--ink-3); }
+.kc.cl-mol { --c: var(--mol); } .kc.cl-mzp { --c: var(--mzp); } .kc.cl-vlm { --c: var(--vlm); } .kc.cl-kvs { --c: var(--kvs); }
+.kc-due { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); }
+.kc-due .kc-h { font-weight: 550; }
+.kc-faktura { --c: var(--green); } .kc-doklad { --c: #46576a; }
+.kc-l { font-size: 14px; padding: 5px 8px 5px 10px; flex-wrap: wrap; }
+.kc-l .kc-s { white-space: normal; }
+
+.kal-tip { margin-top: 10px; }
+.kal-det-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kal-det-meta:empty { display: none; }
+.kal-pill { font-size: 12.5px; font-weight: 700; color: #fff; padding: 4px 9px; border-radius: 6px; }
+.kal-pill.ts-R { background: var(--sR); } .kal-pill.ts-O { background: var(--sO); } .kal-pill.ts-N { background: var(--sN); }
+
+.kal-list { gap: 12px; }
+@media (max-width: 900px) { .kal-list.show-m { display: grid; } .kal-grid.hide-m, .kal-tip.hide-m { display: none; } }
+.kal-lt { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.kal-lt header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; color: var(--ink-2); background: var(--paper); }
+.kal-lt header b { color: #fff; font-size: 12px; padding: 3px 8px; border-radius: 6px; }
+.kal-lt.ts-R header { background: var(--sR-bg); box-shadow: inset 4px 0 var(--sR); } .kal-lt.ts-R header b { background: var(--sR); }
+.kal-lt.ts-O header { background: var(--sO-bg); box-shadow: inset 4px 0 var(--sO); } .kal-lt.ts-O header b { background: var(--sO); }
+.kal-lt.ts-N header { background: var(--sN-bg); box-shadow: inset 4px 0 var(--sN); } .kal-lt.ts-N header b { background: var(--sN); }
+.kal-prazdno { margin: 0; padding: 10px 12px; font-size: 13px; color: var(--ink-3); }
+.kal-ld { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line-2); width: 100%; cursor: pointer; }
+.kal-ld-d { display: grid; justify-items: center; align-content: start; font-size: 12px; color: var(--ink-3); }
+.kal-ld-d b { font-size: 19px; color: var(--ink); line-height: 1.1; }
+.kal-ld.today .kal-ld-d b { background: var(--ink); color: #fff; border-radius: 8px; padding: 2px 6px; }
+.kal-ld-l { display: grid; gap: 5px; min-width: 0; }
+
+@media (max-width: 1100px) { .kal-mesic { font-size: 28px; } .kal-grid { grid-template-columns: 84px repeat(7, minmax(0, 1fr)); } .kc-s { display: none; } }
+@media (max-width: 720px) {
+  .kal-top { gap: 10px; }
+  .kal-nav { width: 100%; justify-content: space-between; }
+  .kal-mesic { font-size: 24px; min-width: 0; flex: 1; }
+  .kal-akce { width: 100%; } .kal-akce .btn { flex: 1; }
+  .kal-rok { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .kal-rok-m { min-width: 44px; }
+  .kal-filtry { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding-right: 16px; }
+  .kal-f { flex: none; }
+  .kc-s { display: inline; }
+}
+@media (prefers-reduced-motion: no-preference) { .kal-sip, .kal-rok button { transition: background 0.12s, color 0.12s; } }

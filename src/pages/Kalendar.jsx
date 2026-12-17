@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useData } from '../data'
 import { TODAY, addMonths, fmtDate, iso, parse } from '../lib'
 import { Modal, useToast } from '../ui'
@@ -46,130 +46,207 @@ export function useAgenda(from, to) {
   }, [db, idx, from, to])
 }
 
+const KRATKE = ['led', 'úno', 'bře', 'dub', 'kvě', 'čvn', 'čvc', 'srp', 'zář', 'říj', 'lis', 'pro']
+const KLIENT_BARVA = { PIK: 'mol', MZP: 'mzp', 'V.L.M': 'vlm', KVS: 'kvs' }
+const FILTRY = [
+  ['vyjezd', 'Výjezdy a zápisy'],
+  ['due', 'Termíny podle lhůty'],
+  ['faktura', 'Splatnosti faktur'],
+  ['doklad', 'Doklady a kalibrace'],
+]
+const FILTR_KLIC = 'kalendar-filtry'
+const nactiFiltry = () => {
+  try { return { vyjezd: true, due: false, faktura: true, doklad: true, smeny: true, ...JSON.parse(localStorage.getItem(FILTR_KLIC) || '{}') } } catch { return { vyjezd: true, due: false, faktura: true, doklad: true, smeny: true } }
+}
+const skupina = (x) => (x.kind === 'due' ? 'due' : x.kind === 'faktura' ? 'faktura' : x.kind === 'doklad' ? 'doklad' : 'vyjezd')
+const cisloTydne = (d) => { const t = new Date(d); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() + 3 - ((t.getDay() + 6) % 7)); const j = new Date(t.getFullYear(), 0, 4, 12); return 1 + Math.round(((t - j) / 864e5 - 3 + ((j.getDay() + 6) % 7)) / 7) }
+const rozsah = (a, b) => (a.getMonth() === b.getMonth() ? `${a.getDate()}.–${b.getDate()}. ${b.getMonth() + 1}.` : `${a.getDate()}. ${a.getMonth() + 1}. – ${b.getDate()}. ${b.getMonth() + 1}.`)
+
 export default function Kalendar() {
-  const { db } = useData()
+  const { db, idx } = useData()
   const smeny = smenyCfg(db)
   const [smenyEdit, setSmenyEdit] = useState(false)
   const [m, setM] = useState(() => { const d = TODAY(); d.setDate(1); return d })
   const [edit, setEdit] = useState(null)
   const [den, setDen] = useState(null)
-  const [skryt, setSkryt] = useState(false)
+  const [f, setF] = useState(nactiFiltry)
   const [toast, say] = useToast()
+  const prepni = (k) => setF((o) => { const n = { ...o, [k]: !o[k] }; localStorage.setItem(FILTR_KLIC, JSON.stringify(n)); return n })
+  const posun = (n) => setM((x) => addMonths(x, n))
+  const naDnes = () => { const d = TODAY(); d.setDate(1); setM(d) }
 
-  const first = new Date(m)
-  const start = new Date(first)
-  start.setDate(1 - ((first.getDay() + 6) % 7))
-  const days = Array.from({ length: 42 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d })
-  const last = days[41]
-  const weeks = days[35].getMonth() !== m.getMonth() ? 5 : 6
-  const agenda = useAgenda(iso(days[0]), iso(last))
+  // šipky ← → listují měsíce (mimo psaní do formuláře)
+  useEffect(() => {
+    const h = (e) => {
+      if (edit || den || smenyEdit || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return
+      if (e.key === 'ArrowLeft') posun(-1)
+      if (e.key === 'ArrowRight') posun(1)
+    }
+    addEventListener('keydown', h)
+    return () => removeEventListener('keydown', h)
+  }, [edit, den, smenyEdit])
+  // v mobilu tažení prstem doleva / doprava
+  const touch = useRef(null)
+  const onTouchStart = (e) => (touch.current = [e.touches[0].clientX, e.touches[0].clientY])
+  const onTouchEnd = (e) => {
+    if (!touch.current) return
+    const dx = e.changedTouches[0].clientX - touch.current[0], dy = e.changedTouches[0].clientY - touch.current[1]
+    if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) posun(dx < 0 ? 1 : -1)
+    touch.current = null
+  }
+
+  const start = pondeli(m)
+  const tydny = []
+  for (let w = new Date(start); w.getMonth() === m.getMonth() || w < m; w.setDate(w.getDate() + 7)) {
+    tydny.push(Array.from({ length: 7 }, (_, i) => { const d = new Date(w); d.setDate(w.getDate() + i); d.setHours(0, 0, 0, 0); return d }))
+  }
+  const agenda = useAgenda(iso(tydny[0][0]), iso(tydny[tydny.length - 1][6]))
+  const rok = m.getFullYear()
+  const rokAgenda = useAgenda(`${rok}-01-01`, `${rok}-12-31`)
   const today = iso(TODAY())
-  const filt = (l) => (skryt ? l.filter((x) => x.kind !== 'due') : l)
-  const svatkyMesice = days.map(iso).filter((k) => k.slice(0, 7) === iso(m).slice(0, 7) && svatek(k))
-  const monthKeys = [...new Set([...Object.keys(agenda), ...svatkyMesice])].filter((d) => d.slice(0, 7) === iso(m).slice(0, 7)).sort()
+  const smOn = f.smeny && smeny && smeny.zapnuto !== false
+  const sm = (d) => (smOn ? smenaDne(d, smeny) : null)
+  const filt = (l) => (l || []).filter((x) => f[skupina(x)])
+  const vyjezduMesice = MESICE.map((_, i) => {
+    const pre = `${rok}-${String(i + 1).padStart(2, '0')}`
+    return Object.entries(rokAgenda).filter(([d]) => d.startsWith(pre)).reduce((s, [, l]) => s + l.filter((x) => skupina(x) === 'vyjezd').length, 0)
+  })
+  const klientTridy = (x) => {
+    const o = x.u?.objekt_id && idx?.objekt[x.u.objekt_id]
+    const k = o && idx.klient[o.klient_id]?.zkratka
+    return k && KLIENT_BARVA[k] ? `cl-${KLIENT_BARVA[k]}` : ''
+  }
+  const popis = (x) => {
+    const [hlavni, ...zbytek] = (x.title || '').split(' – ')
+    const sub = zbytek.join(' – ').replace(/^revize /, '') || x.sub
+    return { hlavni, sub }
+  }
   const nove = (d) => setEdit({ datum: d || today, nazev: '', typ: 'revize', cas: '' })
 
+  const Chip = ({ x, velky }) => {
+    const p = popis(x)
+    return (
+      <span className={`kc kc-${x.kind} ${klientTridy(x)} ${x.done ? 'done' : ''} ${velky ? 'kc-l' : ''}`} title={[x.title, x.sub].filter(Boolean).join(' – ')}>
+        {x.time && <b className="kc-cas">{x.time}</b>}
+        <span className="kc-h">{p.hlavni}</span>
+        {p.sub && <span className="kc-s">{p.sub}</span>}
+      </span>
+    )
+  }
+
   return (
-    <>
-      <div className="head">
-        <div>
-          <h1>Kalendář</h1>
-          <p>Vlastní zápisy spolu s termíny revizí, splatnostmi faktur a platností dokladů</p>
+    <div className="kal" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className="kal-top">
+        <div className="kal-nav">
+          <button className="kal-sip" onClick={() => posun(-1)} aria-label="Předchozí měsíc">‹</button>
+          <h1 className="kal-mesic">{MESICE[m.getMonth()]} <span>{rok}</span></h1>
+          <button className="kal-sip" onClick={() => posun(1)} aria-label="Další měsíc">›</button>
+          <button className="btn ghost sm kal-dnes" onClick={naDnes}>Dnes</button>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn ghost" onClick={() => setSmenyEdit(true)}>Směny</button>
-          <button className="btn" onClick={() => nove(den)}>Zapsat do kalendáře</button>
+        <div className="kal-akce">
+          <button className="btn ghost" onClick={() => setSmenyEdit(true)}>Nastavit směny</button>
+          <button className="btn" onClick={() => nove(den)}>+ Zapsat</button>
         </div>
-      </div>
-      <div className="bar cal-bar">
-        <div className="seg">
-          <button onClick={() => setM(addMonths(m, -1))} aria-label="Předchozí měsíc">‹</button>
-          <button onClick={() => { const d = TODAY(); d.setDate(1); setM(d) }}>Dnes</button>
-          <button onClick={() => setM(addMonths(m, 1))} aria-label="Další měsíc">›</button>
-        </div>
-        <h2 className="cal-title">{MESICE[m.getMonth()]} {m.getFullYear()}</h2>
-        <label className="small muted" style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 'auto' }}>
-          <input type="checkbox" checked={skryt} onChange={(e) => setSkryt(e.target.checked)} /> Skrýt termíny revizí
-        </label>
       </div>
 
-      <div className="cal hide-m" style={{ gridTemplateRows: `auto repeat(${weeks}, minmax(104px, auto))` }}>
-        {DNY.map((d) => <div key={d} className="cal-dn">{d}</div>)}
-        {days.slice(0, weeks * 7).map((d) => {
-          const k = iso(d)
-          const l = filt(agenda[k] || [])
-          const sm = smenaDne(d, smeny)
-          const sv = svatek(k)
+      <nav className="kal-rok" aria-label={`Měsíce roku ${rok}`}>
+        <button className="kal-rok-y" onClick={() => setM(new Date(rok - 1, m.getMonth(), 1))} aria-label="Předchozí rok">‹ {rok - 1}</button>
+        {MESICE.map((n, i) => (
+          <button key={n} className={`kal-rok-m ${i === m.getMonth() ? 'on' : ''} ${rok === TODAY().getFullYear() && i === TODAY().getMonth() ? 'now' : ''}`} onClick={() => setM(new Date(rok, i, 1))} aria-current={i === m.getMonth() ? 'date' : undefined}>
+            <span>{KRATKE[i]}</span>
+            <i>{vyjezduMesice[i] || ''}</i>
+          </button>
+        ))}
+        <button className="kal-rok-y" onClick={() => setM(new Date(rok + 1, m.getMonth(), 1))} aria-label="Další rok">{rok + 1} ›</button>
+      </nav>
+
+      <div className="kal-filtry" role="group" aria-label="Co zobrazit">
+        {FILTRY.map(([k, l]) => (
+          <button key={k} className={`kal-f kal-f-${k} ${f[k] ? 'on' : ''}`} aria-pressed={!!f[k]} onClick={() => prepni(k)}>{l}</button>
+        ))}
+        {smeny && smeny.zapnuto !== false && (
+          <button className={`kal-f kal-f-smeny ${f.smeny ? 'on' : ''}`} aria-pressed={!!f.smeny} onClick={() => prepni('smeny')}>
+            Směny <i className="sw sw-R" /><i className="sw sw-O" /><i className="sw sw-N" />
+          </button>
+        )}
+      </div>
+
+      <div className="kal-grid hide-m" role="grid">
+        <div className="kal-hd kal-hd-t">týden</div>
+        {DNY.map((d, i) => <div key={d} className={`kal-hd ${i > 4 ? 'we' : ''}`}>{d}</div>)}
+        {tydny.map((w) => {
+          const s = sm(w[0])
+          return [
+            <div key={'t' + iso(w[0])} className={`kal-tyden ${s ? 'ts-' + s : ''}`}>
+              <span className="kal-tc">{cisloTydne(w[0])}.</span>
+              {s && <span className="kal-ts">{NAZEV[s]}</span>}
+            </div>,
+            ...w.map((d, i) => {
+              const k = iso(d)
+              const l = filt(agenda[k])
+              const sv = svatek(k)
+              const out = d.getMonth() !== m.getMonth()
+              return (
+                <button
+                  key={k}
+                  className={`kal-den ${out ? 'out' : ''} ${k === today ? 'today' : ''} ${i > 4 ? 'we' : ''} ${s ? 'ds-' + s : ''} ${sv ? 'sv' : ''}`}
+                  onClick={() => setDen(k)}
+                  aria-label={`${d.getDate()}. ${d.getMonth() + 1}.${sv ? ', ' + sv : ''}${l.length ? `, ${l.length} záznamů` : ''}`}
+                >
+                  <span className="kal-dn">{d.getDate()}</span>
+                  {sv && <span className="kal-sv">{sv}</span>}
+                  {l.slice(0, 3).map((x) => <Chip key={x.k} x={x} />)}
+                  {l.length > 3 && <span className="kal-vic">+ {l.length - 3} další</span>}
+                </button>
+              )
+            }),
+          ]
+        })}
+      </div>
+
+      <div className="show-m kal-list">
+        {tydny.map((w) => {
+          const s = sm(w[0])
+          const dny = w.filter((d) => d.getMonth() === m.getMonth() && (filt(agenda[iso(d)]).length || svatek(iso(d)) || iso(d) === today))
           return (
-            <div
-              key={k}
-              className={`cal-day ${d.getMonth() !== m.getMonth() ? 'out' : ''} ${k === today ? 'today' : ''} ${d.getDay() % 6 === 0 ? 'we' : ''} ${sm ? 'sm-' + sm : ''} ${sv ? 'svatek' : ''}`}
-              onClick={() => setDen(k)}
-            >
-              <span className="cal-head">
-                <span className="cal-num">{d.getDate()}</span>
-                {sm && (d.getDay() === 1 || k === iso(days[0])) && <span className={`smena smena-${sm}`} title={`${NAZEV[sm]} směna celý týden`}>{NAZEV[sm]}</span>}
-              </span>
-              {sv && <span className="svatek-n" title={sv}>{sv}</span>}
-              {l.slice(0, 4).map((x) => (
-                <span key={x.k} className={`ev ev-${x.kind} ${x.done ? 'done' : ''}`} title={[x.title, x.sub].filter(Boolean).join(' – ')}>
-                  {x.time && <b>{x.time} </b>}{x.title}
-                </span>
-              ))}
-              {l.length > 4 && <span className="small faint">a další {l.length - 4}</span>}
-            </div>
+            <section key={iso(w[0])} className={`kal-lt ${s ? 'ts-' + s : ''}`}>
+              <header>
+                <span>{cisloTydne(w[0])}. týden · {rozsah(w[0], w[6])}</span>
+                {s && <b>{NAZEV[s]}</b>}
+              </header>
+              {dny.length === 0 && <p className="kal-prazdno">Nic naplánováno</p>}
+              {dny.map((d) => {
+                const k = iso(d)
+                return (
+                  <button key={k} className={`kal-ld ${k === today ? 'today' : ''}`} onClick={() => setDen(k)}>
+                    <span className="kal-ld-d"><b>{d.getDate()}.</b>{DNY[(d.getDay() + 6) % 7]}</span>
+                    <span className="kal-ld-l">
+                      {svatek(k) && <span className="kal-sv">{svatek(k)}</span>}
+                      {filt(agenda[k]).map((x) => <Chip key={x.k} x={x} velky />)}
+                    </span>
+                  </button>
+                )
+              })}
+            </section>
           )
         })}
       </div>
 
-      <div className="show-m">
-        {monthKeys.filter((k) => filt(agenda[k] || []).length || svatek(k)).length === 0 && <div className="panel muted">V tomto měsíci nic není.</div>}
-        <div className="stack">
-          {monthKeys.map((k) => {
-            const l = filt(agenda[k] || [])
-            if (!l.length && !svatek(k)) return null
-            return (
-              <section key={k} className={`panel cal-agenda ${k === today ? 'today' : ''} ${smenaDne(k, smeny) ? 'sm-' + smenaDne(k, smeny) : ''}`} onClick={() => setDen(k)}>
-                <div className="small" style={{ fontWeight: 650, marginBottom: 6 }}>
-                  {parse(k).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' })}
-                  {smenaDne(k, smeny) && <span className={`smena smena-${smenaDne(k, smeny)}`} style={{ marginLeft: 8 }}>{NAZEV[smenaDne(k, smeny)]}</span>}
-                </div>
-                {svatek(k) && <div className="svatek-n">Státní svátek: {svatek(k)}</div>}
-                {l.map((x) => (
-                  <div key={x.k} className={`ev ev-${x.kind} ${x.done ? 'done' : ''}`}>{x.time && <b>{x.time} </b>}{x.title}{x.sub ? <span className="faint"> · {x.sub}</span> : ''}</div>
-                ))}
-              </section>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="cal-legend small muted">
-        <span className="ev ev-revize">Revize</span>
-        <span className="ev ev-schuzka">Schůzka</span>
-        <span className="ev ev-termin">Termín</span>
-        <span className="ev ev-soukrome">Soukromé</span>
-        <span className="ev ev-due">Termín revize podle lhůty</span>
-        <span className="ev ev-faktura">Splatnost faktury</span>
-        <span className="ev ev-doklad">Doklad / kalibrace</span>
-        <span className="svatek-n">Státní svátek</span>
-        {smeny && smeny.zapnuto !== false && PORADI.map((x) => <span key={x} className={`smena smena-${x}`}>{NAZEV[x]} týden</span>)}
-      </div>
+      <p className="kal-tip small faint hide-m">Tip: měsíce listujete šipkami ← → na klávesnici. Kliknutím na den zobrazíte detail nebo přidáte zápis.</p>
 
       {den && !edit && (
-        <Modal title={parse(den).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (smenaDne(den, smeny) ? ` · ${NAZEV[smenaDne(den, smeny)].toLowerCase()} směna` : '')} onClose={() => setDen(null)}>
-          {svatek(den) && <div className="svatek-n" style={{ marginBottom: 8 }}>Státní svátek: {svatek(den)}</div>}
+        <Modal title={parse(den).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} onClose={() => setDen(null)}>
+          <div className="kal-det-meta">
+            {sm(den) && <span className={`kal-pill ts-${sm(den)}`}>{NAZEV[sm(den)]} směna</span>}
+            {svatek(den) && <span className="kal-sv">{svatek(den)}</span>}
+          </div>
           {(agenda[den] || []).length === 0 && <div className="muted">Na tento den nic není.</div>}
           <div className="rows">
             {(agenda[den] || []).map((x) => (
               <div className="row" key={x.k}>
-                <div>
-                  <div className="t">
-                    <span className={`dot dot-${x.kind}`} />
-                    {x.time && <>{x.time} </>}
-                    <span style={x.done ? { textDecoration: 'line-through', color: 'var(--ink-3)' } : null}>{x.title}</span>
-                  </div>
-                  <div className="s">{[x.u ? TYP[x.u.typ] : x.sub, x.u?.objekt_id && db.objekty.find((o) => o.id === x.u.objekt_id)?.nazev, x.u?.poznamka].filter(Boolean).join(' · ')}</div>
+                <div style={{ minWidth: 0 }}>
+                  <Chip x={x} velky />
+                  <div className="s" style={{ marginTop: 4 }}>{[x.u ? TYP[x.u.typ] : null, x.u?.poznamka].filter(Boolean).join(' · ')}</div>
                 </div>
                 {x.u ? (
                   <button className="btn ghost sm" onClick={() => setEdit(x.u)}>Upravit</button>
@@ -188,7 +265,7 @@ export default function Kalendar() {
       {edit && <UdalostForm initial={edit} onClose={() => setEdit(null)} onSaved={say} />}
       {smenyEdit && <SmenyForm onClose={() => setSmenyEdit(false)} onSaved={say} />}
       {toast}
-    </>
+    </div>
   )
 }
 
