@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useData } from '../data'
 import { TODAY, addMonths, fmtDate, iso, parse } from '../lib'
 import { Modal, useToast } from '../ui'
+import { NAZEV, PORADI, pondeli, smenaDne, smenyCfg } from '../smeny'
 
 export const TYPY = [
   ['revize', 'Revize'],
@@ -46,6 +47,8 @@ export function useAgenda(from, to) {
 
 export default function Kalendar() {
   const { db } = useData()
+  const smeny = smenyCfg(db)
+  const [smenyEdit, setSmenyEdit] = useState(false)
   const [m, setM] = useState(() => { const d = TODAY(); d.setDate(1); return d })
   const [edit, setEdit] = useState(null)
   const [den, setDen] = useState(null)
@@ -71,7 +74,10 @@ export default function Kalendar() {
           <h1>Kalendář</h1>
           <p>Vlastní zápisy spolu s termíny revizí, splatnostmi faktur a platností dokladů</p>
         </div>
-        <button className="btn" onClick={() => nove(den)}>Zapsat do kalendáře</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn ghost" onClick={() => setSmenyEdit(true)}>Směny</button>
+          <button className="btn" onClick={() => nove(den)}>Zapsat do kalendáře</button>
+        </div>
       </div>
       <div className="bar cal-bar">
         <div className="seg">
@@ -90,13 +96,17 @@ export default function Kalendar() {
         {days.slice(0, weeks * 7).map((d) => {
           const k = iso(d)
           const l = filt(agenda[k] || [])
+          const sm = smenaDne(d, smeny)
           return (
             <div
               key={k}
-              className={`cal-day ${d.getMonth() !== m.getMonth() ? 'out' : ''} ${k === today ? 'today' : ''} ${d.getDay() % 6 === 0 ? 'we' : ''}`}
+              className={`cal-day ${d.getMonth() !== m.getMonth() ? 'out' : ''} ${k === today ? 'today' : ''} ${d.getDay() % 6 === 0 ? 'we' : ''} ${sm ? 'sm-' + sm : ''}`}
               onClick={() => setDen(k)}
             >
-              <span className="cal-num">{d.getDate()}</span>
+              <span className="cal-head">
+                <span className="cal-num">{d.getDate()}</span>
+                {sm && d.getDay() === 1 && <span className={`smena smena-${sm}`} title={`${NAZEV[sm]} směna celý týden`}>{NAZEV[sm]}</span>}
+              </span>
               {l.slice(0, 4).map((x) => (
                 <span key={x.k} className={`ev ev-${x.kind} ${x.done ? 'done' : ''}`} title={[x.title, x.sub].filter(Boolean).join(' – ')}>
                   {x.time && <b>{x.time} </b>}{x.title}
@@ -116,7 +126,10 @@ export default function Kalendar() {
             if (!l.length) return null
             return (
               <section key={k} className={`panel cal-agenda ${k === today ? 'today' : ''}`} onClick={() => setDen(k)}>
-                <div className="small" style={{ fontWeight: 650, marginBottom: 6 }}>{parse(k).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' })}</div>
+                <div className="small" style={{ fontWeight: 650, marginBottom: 6 }}>
+                  {parse(k).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' })}
+                  {smenaDne(k, smeny) && <span className={`smena smena-${smenaDne(k, smeny)}`} style={{ marginLeft: 8 }}>{NAZEV[smenaDne(k, smeny)]}</span>}
+                </div>
                 {l.map((x) => (
                   <div key={x.k} className={`ev ev-${x.kind} ${x.done ? 'done' : ''}`}>{x.time && <b>{x.time} </b>}{x.title}{x.sub ? <span className="faint"> · {x.sub}</span> : ''}</div>
                 ))}
@@ -134,10 +147,11 @@ export default function Kalendar() {
         <span className="ev ev-due">Termín revize podle lhůty</span>
         <span className="ev ev-faktura">Splatnost faktury</span>
         <span className="ev ev-doklad">Doklad / kalibrace</span>
+        {smeny && smeny.zapnuto !== false && PORADI.map((x) => <span key={x} className={`smena smena-${x}`}>{NAZEV[x]} týden</span>)}
       </div>
 
       {den && !edit && (
-        <Modal title={parse(den).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} onClose={() => setDen(null)}>
+        <Modal title={parse(den).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (smenaDne(den, smeny) ? ` · ${NAZEV[smenaDne(den, smeny)].toLowerCase()} směna` : '')} onClose={() => setDen(null)}>
           {(agenda[den] || []).length === 0 && <div className="muted">Na tento den nic není.</div>}
           <div className="rows">
             {(agenda[den] || []).map((x) => (
@@ -165,6 +179,7 @@ export default function Kalendar() {
         </Modal>
       )}
       {edit && <UdalostForm initial={edit} onClose={() => setEdit(null)} onSaved={say} />}
+      {smenyEdit && <SmenyForm onClose={() => setSmenyEdit(false)} onSaved={say} />}
       {toast}
     </>
   )
@@ -229,6 +244,55 @@ export function UdalostForm({ initial, onClose, onSaved }) {
           }}
         >
           {u.id ? 'Uložit' : 'Zapsat'}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+function SmenyForm({ onClose, onSaved }) {
+  const { db, save } = useData()
+  const row = (db.nastaveni || []).find((r) => r.klic === 'smeny')
+  const [od, setOd] = useState(row?.hodnota?.od || iso(pondeli(TODAY())))
+  const [smena, setSmena] = useState(row?.hodnota?.smena || 'N')
+  const [zapnuto, setZapnuto] = useState(row?.hodnota?.zapnuto !== false)
+  const cfg = { od, smena, zapnuto: true }
+  const nahled = Array.from({ length: 6 }, (_, i) => { const d = pondeli(parse(od)); d.setDate(d.getDate() + 7 * i); return d })
+  return (
+    <Modal title="Směny v zaměstnání" onClose={onClose}>
+      <p className="small muted" style={{ marginTop: 0 }}>Turnus po týdnech: noční → odpolední → ranní → noční … Zadejte jeden týden a jakou v něm máte směnu, ostatní týdny se dopočítají.</p>
+      <div className="two">
+        <label>Týden od (pondělí)<input className="input" type="date" value={od} onChange={(e) => setOd(e.target.value)} /></label>
+        <label>
+          Směna v tom týdnu
+          <select className="select" value={smena} onChange={(e) => setSmena(e.target.value)}>
+            {PORADI.map((x) => <option key={x} value={x}>{NAZEV[x]}</option>)}
+          </select>
+        </label>
+      </div>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <input type="checkbox" checked={zapnuto} onChange={(e) => setZapnuto(e.target.checked)} /> Zobrazovat směny v kalendáři
+      </label>
+      <div className="small" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+        {od && nahled.map((d) => <span key={iso(d)} className={`smena smena-${smenaDne(d, cfg)}`}>{fmtDate(iso(d))}: {NAZEV[smenaDne(d, cfg)]}</span>)}
+      </div>
+      <div className="actions">
+        <button className="btn ghost" onClick={onClose}>Zrušit</button>
+        <button
+          className="btn"
+          disabled={!od}
+          onClick={async () => {
+            try {
+              const hodnota = { od: iso(pondeli(parse(od))), smena, zapnuto }
+              await save('nastaveni', row ? { id: row.id, hodnota } : { klic: 'smeny', hodnota })
+              onSaved('Směny uloženy')
+              onClose()
+            } catch (e) {
+              onSaved('Uložení selhalo: ' + e.message)
+            }
+          }}
+        >
+          Uložit
         </button>
       </div>
     </Modal>
