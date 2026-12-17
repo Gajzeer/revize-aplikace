@@ -1,7 +1,7 @@
 // Výhled na další roky: opakující se revize (poslední + lhůta) promítnuté dopředu, s cenami u revizí.
 import { addMonths, iso, parse } from './lib'
 
-export const DO_KONCE_ROKU = ['PIK', 'SVS'] // revize musí být hotové do 31. 12. daného roku
+export const DO_KONCE_ROKU = ['PIK', 'KVS'] // revize musí být hotové do 31. 12. daného roku
 
 // výskyty revizí v rozmezí od–do (ISO). Co je dřív než „od“, bere jako udělané včas a posune o lhůtu.
 export function vyskyty(db, idx, od, doDne) {
@@ -66,7 +66,7 @@ export function postrehy(plan, predchozi) {
     }
   }
   const konec = plan.v.filter((x) => DO_KONCE_ROKU.includes(zkr(x.k)) && x.datum.slice(5, 7) === '12')
-  if (konec.length) p.push({ typ: 'pozor', text: `${konec.length} revizí MOL/SVS má termín až v prosinci. Musí být hotové do 31. 12., nenechávat na poslední týden.` })
+  if (konec.length) p.push({ typ: 'pozor', text: `${konec.length} revizí MOL/KVS má termín až v prosinci. Musí být hotové do 31. 12., nenechávat na poslední týden.` })
   return p
 }
 // které druhy revizí přibyly / ubyly u klienta (podle lhůt delších než rok)
