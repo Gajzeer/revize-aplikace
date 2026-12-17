@@ -52,6 +52,12 @@ h3 { font-size: 15px; font-weight: 700; font-variation-settings: 'wdth' 105; }
   padding: 22px 14px;
   position: sticky; top: 0; height: 100vh;
   display: flex; flex-direction: column; gap: 4px;
+  overflow-y: auto; overscroll-behavior: contain; /* na nižší obrazovce se menu dá posunout */
+}
+@media (max-height: 860px) {
+  .side { padding: 14px 12px; }
+  .brand { padding-bottom: 12px; }
+  .nav a { padding: 6px 10px; }
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 22px; }
 .brand svg { flex: none; }
