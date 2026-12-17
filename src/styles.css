@@ -320,14 +320,14 @@ tr.click { cursor: pointer; }
 .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .smena { display: inline-block; font-size: 11px; font-weight: 650; line-height: 1; padding: 3px 6px; border-radius: 4px; white-space: nowrap; }
 .smena-R { background: #2e8b47; color: #fff; }
-.smena-O { background: #c8352e; color: #fff; }
+.smena-O { background: #d9700b; color: #fff; }
 .smena-N { background: #6b3fa0; color: #fff; }
 .cal-day.sm-R { background: #e3f3e6; } .cal-day.sm-R.we { background: #d6ecda; }
-.cal-day.sm-O { background: #fbe4e2; } .cal-day.sm-O.we { background: #f6d6d3; }
+.cal-day.sm-O { background: #fdf0e0; } .cal-day.sm-O.we { background: #fbe3c8; }
 .cal-day.sm-N { background: #ece3f6; } .cal-day.sm-N.we { background: #e0d3f0; }
 .cal-day.sm-R:hover, .cal-day.sm-O:hover, .cal-day.sm-N:hover { filter: brightness(0.97); }
 .cal-day.out.sm-R, .cal-day.out.sm-O, .cal-day.out.sm-N { opacity: 0.6; }
-.cal-agenda.sm-R { border-left: 5px solid #2e8b47; } .cal-agenda.sm-O { border-left: 5px solid #c8352e; } .cal-agenda.sm-N { border-left: 5px solid #6b3fa0; }
+.cal-agenda.sm-R { border-left: 5px solid #2e8b47; } .cal-agenda.sm-O { border-left: 5px solid #d9700b; } .cal-agenda.sm-N { border-left: 5px solid #6b3fa0; }
 .cal-day.svatek .cal-num { color: #fff; background: #b3261e; }
 .svatek-n { display: block; font-size: 11.5px; font-weight: 650; color: #b3261e; background: #fff; border: 1px solid #b3261e; border-radius: 4px; padding: 1px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-legend .svatek-n { display: inline-block; }
@@ -562,7 +562,7 @@ li.vh-ok::marker { color: var(--green); }
 /* ---------- kalendář (přestavba 12/2026) ---------- */
 .kal {
   --sR: #2e8b47; --sR-bg: #eaf5ec;
-  --sO: #c8352e; --sO-bg: #fcebe9;
+  --sO: #d9700b; --sO-bg: #fdeedd;
   --sN: #6b3fa0; --sN-bg: #f1eaf8;
   --sv: #b3261e;
   --mol: #a9761a; --mzp: #2f5a86; --vlm: #127a7a; --kvs: #5b6470;
