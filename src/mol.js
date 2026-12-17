@@ -1,6 +1,6 @@
-// klienti, u kterých musí být revize hotové do konce roku: MOL (klient PIK) a SVS (krajská veterinární správa)
+// klienti, u kterých musí být revize hotové do konce roku: MOL (klient PIK) a KVS (Krajská veterinární správa SVS pro Olomoucký kraj)
 export function molRok(db, Y) { return rocniKlient(db, Y, 'PIK') }
-export function svsRok(db, Y) { return rocniKlient(db, Y, 'SVS') }
+export function kvsRok(db, Y) { return rocniKlient(db, Y, 'KVS') }
 export function rocniKlient(db, Y, zkratka) {
   const pik = db.klienti.find((k) => k.zkratka === zkratka)
   const objs = new Set(db.objekty.filter((o) => o.klient_id === pik?.id).map((o) => o.id))
