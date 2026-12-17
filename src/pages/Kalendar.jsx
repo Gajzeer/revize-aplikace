@@ -3,6 +3,7 @@ import { useData } from '../data'
 import { TODAY, addMonths, fmtDate, iso, parse } from '../lib'
 import { Modal, useToast } from '../ui'
 import { NAZEV, PORADI, pondeli, smenaDne, smenyCfg } from '../smeny'
+import { svatek } from '../svatky'
 
 export const TYPY = [
   ['revize', 'Revize'],
@@ -64,7 +65,8 @@ export default function Kalendar() {
   const agenda = useAgenda(iso(days[0]), iso(last))
   const today = iso(TODAY())
   const filt = (l) => (skryt ? l.filter((x) => x.kind !== 'due') : l)
-  const monthKeys = Object.keys(agenda).filter((d) => d.slice(0, 7) === iso(m).slice(0, 7)).sort()
+  const svatkyMesice = days.map(iso).filter((k) => k.slice(0, 7) === iso(m).slice(0, 7) && svatek(k))
+  const monthKeys = [...new Set([...Object.keys(agenda), ...svatkyMesice])].filter((d) => d.slice(0, 7) === iso(m).slice(0, 7)).sort()
   const nove = (d) => setEdit({ datum: d || today, nazev: '', typ: 'revize', cas: '' })
 
   return (
@@ -97,16 +99,18 @@ export default function Kalendar() {
           const k = iso(d)
           const l = filt(agenda[k] || [])
           const sm = smenaDne(d, smeny)
+          const sv = svatek(k)
           return (
             <div
               key={k}
-              className={`cal-day ${d.getMonth() !== m.getMonth() ? 'out' : ''} ${k === today ? 'today' : ''} ${d.getDay() % 6 === 0 ? 'we' : ''} ${sm ? 'sm-' + sm : ''}`}
+              className={`cal-day ${d.getMonth() !== m.getMonth() ? 'out' : ''} ${k === today ? 'today' : ''} ${d.getDay() % 6 === 0 ? 'we' : ''} ${sm ? 'sm-' + sm : ''} ${sv ? 'svatek' : ''}`}
               onClick={() => setDen(k)}
             >
               <span className="cal-head">
                 <span className="cal-num">{d.getDate()}</span>
                 {sm && d.getDay() === 1 && <span className={`smena smena-${sm}`} title={`${NAZEV[sm]} směna celý týden`}>{NAZEV[sm]}</span>}
               </span>
+              {sv && <span className="svatek-n" title={sv}>{sv}</span>}
               {l.slice(0, 4).map((x) => (
                 <span key={x.k} className={`ev ev-${x.kind} ${x.done ? 'done' : ''}`} title={[x.title, x.sub].filter(Boolean).join(' – ')}>
                   {x.time && <b>{x.time} </b>}{x.title}
@@ -119,17 +123,18 @@ export default function Kalendar() {
       </div>
 
       <div className="show-m">
-        {monthKeys.filter((k) => filt(agenda[k]).length).length === 0 && <div className="panel muted">V tomto měsíci nic není.</div>}
+        {monthKeys.filter((k) => filt(agenda[k] || []).length || svatek(k)).length === 0 && <div className="panel muted">V tomto měsíci nic není.</div>}
         <div className="stack">
           {monthKeys.map((k) => {
-            const l = filt(agenda[k])
-            if (!l.length) return null
+            const l = filt(agenda[k] || [])
+            if (!l.length && !svatek(k)) return null
             return (
               <section key={k} className={`panel cal-agenda ${k === today ? 'today' : ''}`} onClick={() => setDen(k)}>
                 <div className="small" style={{ fontWeight: 650, marginBottom: 6 }}>
                   {parse(k).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' })}
                   {smenaDne(k, smeny) && <span className={`smena smena-${smenaDne(k, smeny)}`} style={{ marginLeft: 8 }}>{NAZEV[smenaDne(k, smeny)]}</span>}
                 </div>
+                {svatek(k) && <div className="svatek-n">Státní svátek: {svatek(k)}</div>}
                 {l.map((x) => (
                   <div key={x.k} className={`ev ev-${x.kind} ${x.done ? 'done' : ''}`}>{x.time && <b>{x.time} </b>}{x.title}{x.sub ? <span className="faint"> · {x.sub}</span> : ''}</div>
                 ))}
@@ -147,11 +152,13 @@ export default function Kalendar() {
         <span className="ev ev-due">Termín revize podle lhůty</span>
         <span className="ev ev-faktura">Splatnost faktury</span>
         <span className="ev ev-doklad">Doklad / kalibrace</span>
+        <span className="svatek-n">Státní svátek</span>
         {smeny && smeny.zapnuto !== false && PORADI.map((x) => <span key={x} className={`smena smena-${x}`}>{NAZEV[x]} týden</span>)}
       </div>
 
       {den && !edit && (
         <Modal title={parse(den).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (smenaDne(den, smeny) ? ` · ${NAZEV[smenaDne(den, smeny)].toLowerCase()} směna` : '')} onClose={() => setDen(null)}>
+          {svatek(den) && <div className="svatek-n" style={{ marginBottom: 8 }}>Státní svátek: {svatek(den)}</div>}
           {(agenda[den] || []).length === 0 && <div className="muted">Na tento den nic není.</div>}
           <div className="rows">
             {(agenda[den] || []).map((x) => (

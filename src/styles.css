@@ -325,6 +325,11 @@ tr.click { cursor: pointer; }
 .cal-day.sm-N { background: #eef1f7; }
 .cal-day.sm-N.we { background: #e6eaf2; }
 .cal-day.sm-N:hover { background: #e4e9f3; }
+.cal-day.svatek, .cal-day.svatek.sm-N { background: #fdeeee; }
+.cal-day.svatek .cal-num { color: var(--red); }
+.svatek-n { display: block; font-size: 11.5px; font-weight: 600; color: var(--red); background: var(--red-soft); border-radius: 4px; padding: 2px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-legend .svatek-n { display: inline-block; }
+.cal-agenda .svatek-n { white-space: normal; }
 .cal-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .cal-legend .ev { display: inline-block; }
 .cal-agenda { cursor: pointer; display: grid; gap: 4px; }
