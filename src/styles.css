@@ -672,3 +672,17 @@ li.vh-ok::marker { color: var(--green); }
   .kc-s { display: inline; }
 }
 @media (prefers-reduced-motion: no-preference) { .kal-sip, .kal-rok button { transition: background 0.12s, color 0.12s; } }
+
+/* víkendy tmavě šedé, svátky celé červené (Pavel 17. 12. 2026) */
+.kal { --we: #6e737a; --we-ink: #fff; --sv-bg: #c62f28; }
+.kal-den.we, .kal-den.we.ds-R, .kal-den.we.ds-O, .kal-den.we.ds-N { background: var(--we); }
+.kal-den.we .kal-dn { color: var(--we-ink); }
+.kal-den.sv, .kal-den.sv.we, .kal-den.sv.ds-R, .kal-den.sv.ds-O, .kal-den.sv.ds-N { background: var(--sv-bg); }
+.kal-den.sv .kal-dn { color: #fff; box-shadow: inset 0 0 0 1.5px #fff; }
+.kal-den.sv .kal-sv { color: #fff; }
+.kal-den.sv.today .kal-dn { background: #fff; color: var(--sv-bg); }
+.kal-den.we:hover, .kal-den.sv:hover { box-shadow: inset 0 0 0 2px rgba(255,255,255,0.5); }
+.kal-den.we .kal-vic, .kal-den.sv .kal-vic { color: #fff; }
+.kal-ld.we { background: #e3e4e6; }
+.kal-ld.sv { background: var(--sv-bg); }
+.kal-ld.sv .kal-ld-d, .kal-ld.sv .kal-ld-d b, .kal-ld.sv .kal-sv { color: #fff; }

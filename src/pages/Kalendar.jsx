@@ -218,7 +218,7 @@ export default function Kalendar() {
               {dny.map((d) => {
                 const k = iso(d)
                 return (
-                  <button key={k} className={`kal-ld ${k === today ? 'today' : ''}`} onClick={() => setDen(k)}>
+                  <button key={k} className={`kal-ld ${k === today ? 'today' : ''} ${d.getDay() % 6 === 0 ? 'we' : ''} ${svatek(k) ? 'sv' : ''}`} onClick={() => setDen(k)}>
                     <span className="kal-ld-d"><b>{d.getDate()}.</b>{DNY[(d.getDay() + 6) % 7]}</span>
                     <span className="kal-ld-l">
                       {svatek(k) && <span className="kal-sv">{svatek(k)}</span>}
