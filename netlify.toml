@@ -1,3 +1,6 @@
+# Aplikace běží na GitHub Pages (https://gajzeer.github.io/revize-aplikace/).
+# Netlify je vypnutý: každé sestavení se hned přeskočí, aby neubíralo kredity.
 [build]
   command = "npm run build"
   publish = "dist"
+  ignore = "exit 0"
