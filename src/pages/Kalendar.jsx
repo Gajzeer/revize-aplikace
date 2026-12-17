@@ -108,7 +108,7 @@ export default function Kalendar() {
             >
               <span className="cal-head">
                 <span className="cal-num">{d.getDate()}</span>
-                {sm && d.getDay() === 1 && <span className={`smena smena-${sm}`} title={`${NAZEV[sm]} směna celý týden`}>{NAZEV[sm]}</span>}
+                {sm && (d.getDay() === 1 || k === iso(days[0])) && <span className={`smena smena-${sm}`} title={`${NAZEV[sm]} směna celý týden`}>{NAZEV[sm]}</span>}
               </span>
               {sv && <span className="svatek-n" title={sv}>{sv}</span>}
               {l.slice(0, 4).map((x) => (
@@ -129,7 +129,7 @@ export default function Kalendar() {
             const l = filt(agenda[k] || [])
             if (!l.length && !svatek(k)) return null
             return (
-              <section key={k} className={`panel cal-agenda ${k === today ? 'today' : ''}`} onClick={() => setDen(k)}>
+              <section key={k} className={`panel cal-agenda ${k === today ? 'today' : ''} ${smenaDne(k, smeny) ? 'sm-' + smenaDne(k, smeny) : ''}`} onClick={() => setDen(k)}>
                 <div className="small" style={{ fontWeight: 650, marginBottom: 6 }}>
                   {parse(k).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' })}
                   {smenaDne(k, smeny) && <span className={`smena smena-${smenaDne(k, smeny)}`} style={{ marginLeft: 8 }}>{NAZEV[smenaDne(k, smeny)]}</span>}
